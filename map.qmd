@@ -11,6 +11,7 @@ execute:
 
 library(tidyverse)
 library(rnaturalearth)
+library(ggridges)
 ```
 
 ```{r}
@@ -42,5 +43,31 @@ ggplot() +
   ) +
   theme_minimal() +
   # Hide the 52-duck legend so it doesn't crowd out the map
+  theme(legend.position = "none")
+```
+
+```{r}
+#| label: speed-ridges
+
+# Drop missing speeds and outliers above 30 m/s, then extract the month
+mallards_speed <- read_csv("mallards.csv", show_col_types = FALSE) |>
+  filter(!is.na(speed), speed <= 30) |>
+  mutate(
+    # Reverse the month factor so Jan appears at the top and Dec at the bottom
+    month = month(timestamp, label = TRUE) |> fct_rev()
+  )
+
+# Plot one speed density ridge per month
+ggplot(mallards_speed, aes(x = speed, y = month, fill = month)) +
+  geom_density_ridges(alpha = 0.7, rel_min_height = 0.01) +
+  # Zoom in on 0-2.5 m/s where most fixes fall, without dropping data from the density
+  coord_cartesian(xlim = c(0, 2.5)) +
+  labs(
+    title = "Mallard Speed Distributions by Month",
+    subtitle = "GPS fixes with speeds above 30 m/s removed",
+    x = "Speed (m/s)",
+    y = NULL
+  ) +
+  theme_minimal() +
   theme(legend.position = "none")
 ```
