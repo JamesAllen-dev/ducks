@@ -1,0 +1,46 @@
+---
+title: "Mallard GPS Tracks"
+format: html
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+
+library(tidyverse)
+library(rnaturalearth)
+```
+
+```{r}
+#| label: mallards-map
+
+# Load the GPS data and keep only fixes inside our study region
+mallards <- read_csv("mallards.csv", show_col_types = FALSE) |>
+  filter(lat >= 47, lat <= 55, long >= 8, long <= 25)
+
+# Load medium-resolution country outlines as an sf spatial object
+countries <- ne_countries(scale = "medium", returnclass = "sf")
+
+# Plot country borders first, then layer GPS fixes colored by duck_id
+ggplot() +
+  geom_sf(data = countries, fill = "grey95", color = "grey60", linewidth = 0.3) +
+  geom_point(
+    data = mallards,
+    aes(x = long, y = lat, color = duck_id),
+    size = 0.6,
+    alpha = 0.5
+  ) +
+  # Zoom the map view to the filtered latitude/longitude box
+  coord_sf(xlim = c(8, 25), ylim = c(47, 55), expand = FALSE) +
+  labs(
+    title = "Mallard GPS Fixes Across Central Europe",
+    subtitle = "Each color represents an individual duck (52 ducks total)",
+    x = "Longitude (°E)",
+    y = "Latitude (°N)"
+  ) +
+  theme_minimal() +
+  # Hide the 52-duck legend so it doesn't crowd out the map
+  theme(legend.position = "none")
+```
